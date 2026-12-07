@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>人生进度 · 你已经烧掉了多少？</title>
+<style>
+:root{--bg:#0f0e0d;--fg:#e9e3d6;--dim:#857e72;--faint:#4a453f;--hair:#26231f;--now:#fff;
+  --serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+  --sans:-apple-system,"PingFang SC","Helvetica Neue","Noto Sans CJK SC",sans-serif;--mono:"SF Mono",Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%;background:var(--bg)}
+body{color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum";min-height:100vh;min-height:100svh}
+.page{max-width:480px;margin:0 auto;padding:22px 20px 36px;min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--dim);letter-spacing:3px}
+.top b{font-family:var(--serif);font-size:15px;font-weight:400;color:var(--fg);letter-spacing:6px}
+[hidden]{display:none!important}
+
+/* ── 填写 ── */
+.ask{flex:1;display:flex;flex-direction:column;justify-content:center;padding:28px 0}
+.ask h1{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.35;letter-spacing:1px;margin-bottom:10px}
+.ask h1 em{font-style:normal;color:#f0c07a}
+.ask p{color:var(--dim);margin-bottom:30px;font-size:13px}
+.picks{display:flex;gap:10px}
+.picks label{flex:1;display:flex;flex-direction:column;gap:8px;font-size:11px;color:var(--dim);letter-spacing:2px}
+.picks select{appearance:none;-webkit-appearance:none;font:inherit;font-family:var(--serif);font-size:22px;color:var(--fg);background:#151311 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23857e72' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 12px center;border:1px solid var(--hair);height:52px;padding:0 34px 0 14px;border-radius:0;outline:none;width:100%}
+.go{margin-top:22px;appearance:none;border:0;background:var(--now);color:#151311;font:inherit;font-weight:600;font-size:15px;letter-spacing:2px;height:52px;cursor:pointer}
+.go:active{background:#d8d2c4}
+.note{margin-top:16px;font-size:11.5px;color:var(--faint);text-align:center;letter-spacing:.5px}
+
+/* ── 结果 ── */
+.res{display:flex;flex-direction:column}
+.pct{font-family:var(--serif);font-size:78px;font-weight:400;line-height:1;letter-spacing:-2px;margin-top:14px}
+.pct small{font-size:26px;color:var(--dim);margin-left:4px;letter-spacing:2px}
+.pc{font-size:12px;color:var(--dim);letter-spacing:3px;margin-top:10px}
+.line{display:flex;justify-content:space-between;align-items:baseline;margin-top:20px;padding:10px 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);font-size:13px}
+.line span:first-child{color:var(--dim);letter-spacing:1px}
+.line span:last-child{font-family:var(--serif);font-size:16px}
+.chart{position:relative;margin-top:26px}
+.months{display:flex;margin-left:30px;font-size:9.5px;color:var(--faint);letter-spacing:.5px}
+.months span{flex:13;text-align:left}
+.grid{display:flex;flex-direction:column;margin-left:30px;margin-top:6px;position:relative}
+.row{display:flex;gap:1px;margin-top:1px}
+.row:nth-child(10n+1){margin-top:1px}
+.c{width:var(--cell);height:var(--cell);background:#1b1917}
+.c.l{background:var(--e)}
+.c.cur{background:var(--now)}
+.ages{position:absolute;left:-30px;top:0;width:24px;height:100%;font-size:9.5px;color:var(--faint);font-family:var(--mono)}
+.ages span{position:absolute;left:0;line-height:1;transform:translateY(-50%)}
+.now{position:absolute;left:-6px;right:-6px;height:1px;background:rgba(233,227,214,.55);pointer-events:none}
+.now span{position:absolute;right:0;top:-15px;font-size:10.5px;color:var(--fg);letter-spacing:2px;white-space:nowrap;background:var(--bg);padding-left:8px}
+.legend{margin-top:14px;margin-left:30px;font-size:11px;color:var(--faint);letter-spacing:.4px}
+.legend b{color:var(--dim);font-weight:400}
+.quote{margin-top:26px;font-family:var(--serif);font-size:16px;color:var(--dim);line-height:1.8}
+.quote b{display:block;font-family:var(--sans);font-weight:400;font-size:10.5px;letter-spacing:3px;color:var(--faint);margin-bottom:6px}
+.acts{display:flex;gap:10px;margin-top:28px}
+.btn{flex:1;appearance:none;font:inherit;font-size:13px;letter-spacing:1.5px;height:46px;cursor:pointer;border:1px solid var(--hair);background:transparent;color:var(--fg)}
+.btn.primary{background:var(--now);color:#151311;border-color:var(--now);font-weight:600}
+.btn:active{opacity:.8}
+
+/* ── 分享图层 ── */
+.sheet{position:fixed;inset:0;background:rgba(8,7,6,.94);z-index:30;display:flex;flex-direction:column;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet .hd{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--dim);letter-spacing:2px;padding:4px 4px 12px}
+.sheet .hd button{appearance:none;border:0;background:transparent;color:var(--fg);font:inherit;font-size:13px;letter-spacing:1px;cursor:pointer}
+.sheet img{flex:1;min-height:0;width:auto;max-width:100%;margin:0 auto;object-fit:contain;border:1px solid var(--hair)}
+.sheet .ft{display:flex;gap:10px;margin-top:14px}
+.sheet .ft .btn{flex:1}
+.hint{text-align:center;font-size:11px;color:var(--faint);margin-top:10px;letter-spacing:.5px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top"><b>余烬</b><span>一周一格 · 假设活到 80 岁</span></div>
+
+  <section class="ask" id="ask">
+    <h1>你的人生，<br>已经烧掉了<em>多少</em>？</h1>
+    <p>假设活到 80 岁，一共 4,160 周。一格一周，走过的格子会变成余烬。</p>
+    <div class="picks">
+      <label>出生年份<select id="inY"></select></label>
+      <label>月份<select id="inM"></select></label>
+    </div>
+    <button class="go" id="go">看看我的余烬</button>
+    <div class="note">只在你的手机上计算，不会上传任何信息</div>
+  </section>
+
+  <section class="res" id="res" hidden>
+    <div class="pct" id="pct">0<small>%</small></div>
+    <div class="pc">已经走过的人生</div>
+    <div class="line"><span>今年</span><span id="l1"></span></div>
+    <div class="line"><span>已走过</span><span id="l2"></span></div>
+    <div class="line"><span>还剩</span><span id="l3"></span></div>
+    <div class="chart"><div class="months" id="months"></div><div class="grid" id="grid"><div class="ages" id="ages"></div></div></div>
+    <div class="legend"><b>越近的格子越亮</b>　·　白点是本周　·　每一格是一周</div>
+    <div class="quote"><b>今日</b><span id="quote"></span></div>
+    <div class="acts"><button class="btn primary" id="shareBtn">生成分享图</button><button class="btn" id="againBtn">重新填写</button></div>
+  </section>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="hd"><span>分享图</span><button id="closeSheet">关闭</button></div>
+  <img id="sheetImg" alt="人生进度分享图">
+  <div class="ft"><button class="btn primary" id="saveBtn">保存图片</button><button class="btn" id="sysShare">发给朋友</button></div>
+  <div class="hint" id="sheetHint">长按图片也可以保存</div>
+</div>
+
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const TARGET = 80, DAY = 86400000;
+const pad = n => String(n).padStart(2, '0');
+const nf = n => n.toLocaleString('en-US');
+const QUOTES = ['第二条命，是你意识到你只有一条的那一刻。','所谓一辈子，其实就是 4160 个星期。','今天，是你余生里最年轻的一天。','一年只有 52 个周末，这个就是其中之一。','时间不是在流逝，是你在花费它。','拖延不会让格子停下，只会让它空着。','不要等到只剩几格，才开始想怎么填。','每多一格，就少一格；怎么填，由你。','现在的这一格，正在被写下。','重要的不是活了多久，而是记住了多少个星期。','把时间花在对的事和对的人身上。','珍惜的不是时间，是和时间一起度过的人。'];
+const MONTH_WEEKS = [0,31,59,90,120,151,181,212,243,273,304,334].map(d => Math.floor(d/7));
+const mix = (a,b,t) => Math.round(a + (b-a)*t);
+const jit = (c,w) => { const h = Math.sin(c*12.9898 + w*78.233) * 43758.5453; return 0.93 + 0.1*(h - Math.floor(h)); };
+function ember(c, w, age) { const t = Math.pow(Math.min(1, c/Math.max(1,age)), 1.5), j = jit(c,w); return [Math.round(mix(72,240,t)*j), Math.round(mix(64,192,t)*j), Math.round(mix(55,122,t)*j)]; }
+
+// 年份/月份选项
+const thisYear = new Date().getFullYear();
+const selY = $('#inY'), selM = $('#inM');
+for (let y = thisYear - 5; y >= 1930; y--) { const o = document.createElement('option'); o.value = y; o.textContent = y + ' 年'; if (y === 1995) o.selected = true; selY.appendChild(o); }
+for (let m = 1; m <= 12; m++) { const o = document.createElement('option'); o.value = m; o.textContent = m + ' 月'; if (m === 6) o.selected = true; selM.appendChild(o); }
+try { const saved = JSON.parse(localStorage.getItem('lp.share') || 'null'); if (saved) { selY.value = saved.y; selM.value = saved.m; } } catch (e) {}
+
+let S = null;
+function compute(y, m) {
+  const now = new Date();
+  const b = { y, m, d: 1 };
+  const days = Math.max(0, Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(b.y, b.m-1, b.d)) / DAY));
+  const weeksLived = Math.floor(days / 7);
+  let age = now.getFullYear() - y; if (now.getMonth() + 1 < m) age--;
+  const weekInAgeYear = Math.min(51, Math.floor(Math.max(0, days - Math.floor((Date.UTC(y+age, m-1, 1) - Date.UTC(b.y, b.m-1, b.d))/DAY)) / 7));
+  const total = TARGET*52, remaining = Math.max(0, total - weeksLived), pct = weeksLived/total*100;
+  return { age, weeksLived, weekInAgeYear, total, remaining, pct, now };
+}
+
+function render() {
+  const s = S;
+  $('#pct').innerHTML = s.pct.toFixed(1) + '<small>%</small>';
+  $('#l1').textContent = `${s.age} 岁 · 第 ${s.weekInAgeYear + 1} / 52 周`;
+  $('#l2').textContent = `${nf(s.weeksLived)} 周`;
+  $('#l3').textContent = `约 ${nf(s.remaining)} 个周末`;
+  $('#quote').textContent = QUOTES[Math.floor((Date.now() - Date.UTC(s.now.getFullYear(),0,1))/DAY) % QUOTES.length];
+  // 月份标签（每季度一个）
+  const mo = $('#months'); mo.innerHTML = '';
+  [0,3,6,9].forEach(i => { const sp = document.createElement('span'); sp.textContent = (i+1) + '月'; mo.appendChild(sp); });
+  // 网格：行=年龄，列=周
+  const g = $('#grid'); g.querySelectorAll('.row').forEach(e => e.remove());
+  const width = Math.min(440, document.querySelector('.page').clientWidth) - 20 - 30;
+  const cell = Math.max(3, Math.floor((width - 51) / 52));
+  g.style.setProperty('--cell', cell + 'px');
+  for (let c = 0; c < TARGET; c++) {
+    const row = document.createElement('div'); row.className = 'row'; row.dataset.c = c;
+    for (let w = 0; w < 52; w++) {
+      const lived = c < s.age || (c === s.age && w < s.weekInAgeYear), cur = c === s.age && w === s.weekInAgeYear;
+      const el = document.createElement('div'); el.className = 'c' + (cur ? ' cur' : lived ? ' l' : '');
+      if (lived && !cur) { const [r,gg,b] = ember(c, w, s.age); el.style.setProperty('--e', `rgb(${r},${gg},${b})`); }
+      row.appendChild(el);
+    }
+    g.appendChild(row);
+  }
+  // 年龄标签 + 现在线
+  const ag = $('#ages'); ag.innerHTML = '';
+  const pitch = cell + 1;
+  for (let c = 0; c < TARGET; c += 10) { const sp = document.createElement('span'); sp.textContent = c; sp.style.top = (c * pitch + cell/2) + 'px'; ag.appendChild(sp); }
+  const last = document.createElement('span'); last.textContent = '80'; last.style.top = (TARGET * pitch - 1) + 'px'; ag.appendChild(last);
+  const now = document.createElement('div'); now.className = 'now'; now.style.top = ((s.age + 1) * pitch - 1) + 'px';
+  now.innerHTML = `<span>现在 · ${s.age} 岁</span>`; g.appendChild(now);
+}
+
+$('#go').addEventListener('click', () => {
+  S = compute(+selY.value, +selM.value);
+  try { localStorage.setItem('lp.share', JSON.stringify({ y: +selY.value, m: +selM.value })); } catch (e) {}
+  $('#ask').hidden = true; $('#res').hidden = false; render(); window.scrollTo(0, 0);
+});
+$('#againBtn').addEventListener('click', () => { $('#res').hidden = true; $('#ask').hidden = false; });
+window.addEventListener('resize', () => { if (S && !$('#res').hidden) render(); });
+
+/* ── 分享图：canvas 1080×1620 ── */
+function drawShare() {
+  const s = S, W = 1080, H = 1620;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  x.fillStyle = '#0f0e0d'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#857e72'; x.font = '26px "PingFang SC","Helvetica Neue",sans-serif'; x.textBaseline = 'alphabetic';
+  x.fillText('余 烬 · 一 周 一 格 · 假 设 活 到 8 0 岁', 70, 96);
+  x.fillStyle = '#e9e3d6'; x.font = '400 150px "Songti SC","STSong","Noto Serif CJK SC","SimSun",serif';
+  x.fillText(s.pct.toFixed(1) + '%', 66, 240);
+  x.fillStyle = '#857e72'; x.font = '28px "PingFang SC","Helvetica Neue",sans-serif';
+  x.fillText('已经走过的人生', 72, 292);
+  x.fillStyle = '#e9e3d6'; x.font = '32px "PingFang SC","Helvetica Neue",sans-serif';
+  x.fillText(`${s.age} 岁 · 已走过 ${nf(s.weeksLived)} 周 · 还剩约 ${nf(s.remaining)} 个周末`, 70, 356);
+  x.strokeStyle = '#26231f'; x.lineWidth = 1; x.beginPath(); x.moveTo(70, 384); x.lineTo(1010, 384); x.stroke();
+  // 网格
+  const cell = 11, gap = 2, pitch = cell + gap, gw = 52 * pitch - gap, gh = 80 * pitch - gap;
+  const gx = Math.round((W - gw) / 2) + 26, gy = 420;
+  x.font = '22px "SF Mono",Menlo,monospace'; x.fillStyle = '#4a453f';
+  for (let c = 0; c < 80; c += 10) { x.fillText(String(c), gx - 50, gy + c * pitch + cell); }
+  x.fillText('80', gx - 50, gy + 80 * pitch - gap);
+  for (let i = 0; i < 80; i++) {
+    for (let w = 0; w < 52; w++) {
+      const lived = i < s.age || (i === s.age && w < s.weekInAgeYear), cur = i === s.age && w === s.weekInAgeYear;
+      if (cur) x.fillStyle = '#ffffff'; else if (lived) { const [r,g,b] = ember(i, w, s.age); x.fillStyle = `rgb(${r},${g},${b})`; } else x.fillStyle = '#1b1917';
+      x.fillRect(gx + w * pitch, gy + i * pitch, cell, cell);
+    }
+  }
+  x.fillStyle = 'rgba(233,227,214,.55)'; x.fillRect(gx - 12, gy + (s.age + 1) * pitch - gap - 1, gw + 24, 2);
+  x.font = '24px "PingFang SC","Helvetica Neue",sans-serif';
+  const nl = `现在 · ${s.age} 岁`, nw = x.measureText(nl).width, ny = gy + (s.age + 1) * pitch - 12;
+  x.fillStyle = '#0f0e0d'; x.fillRect(gx + gw - nw - 16, ny - 26, nw + 16, 34);
+  x.fillStyle = '#e9e3d6'; x.fillText(nl, gx + gw - nw - 8, ny);
+  const qy = gy + gh + 78;
+  x.fillStyle = '#857e72'; x.font = '34px "Songti SC","STSong","Noto Serif CJK SC","SimSun",serif';
+  x.fillText('「' + $('#quote').textContent + '」', 70, qy);
+  x.fillStyle = '#4a453f'; x.font = '26px "PingFang SC","Helvetica Neue",sans-serif';
+  x.fillText('填入你的出生年份，看看你的人生进度 → 人生进度 · 余烬', 70, H - 50);
+  return cv;
+}
+let shareBlob = null;
+$('#shareBtn').addEventListener('click', () => {
+  const cv = drawShare(); const url = cv.toDataURL('image/png');
+  $('#sheetImg').src = url; $('#sheet').hidden = false;
+  cv.toBlob(b => { shareBlob = b; }, 'image/png');
+});
+$('#closeSheet').addEventListener('click', () => { $('#sheet').hidden = true; });
+$('#saveBtn').addEventListener('click', () => {
+  const a = document.createElement('a'); a.href = $('#sheetImg').src; a.download = `人生进度-${S.age}岁.png`; document.body.appendChild(a); a.click(); a.remove();
+});
+$('#sysShare').addEventListener('click', async () => {
+  const file = shareBlob || await (await fetch($('#sheetImg').src)).blob();
+  if (navigator.canShare && navigator.canShare({ files: [new File([file], 'life.png', { type: 'image/png' })] })) {
+    try { await navigator.share({ files: [new File([file], `人生进度-${S.age}岁.png`, { type: 'image/png' })], title: '人生进度' }); return; } catch (e) {}
+  }
+  $('#sheetHint').textContent = '这台设备不支持直接分享，请长按图片保存后再发送';
+});
+})();
+</script>
+</body>
+</html>

@@ -111,6 +111,8 @@ const pad = n => String(n).padStart(2, '0');
 const nf = n => n.toLocaleString('en-US');
 const QUOTES = ['第二条命，是你意识到你只有一条的那一刻。','所谓一辈子，其实就是 4160 个星期。','今天，是你余生里最年轻的一天。','一年只有 52 个周末，这个就是其中之一。','时间不是在流逝，是你在花费它。','拖延不会让格子停下，只会让它空着。','不要等到只剩几格，才开始想怎么填。','每多一格，就少一格；怎么填，由你。','现在的这一格，正在被写下。','重要的不是活了多久，而是记住了多少个星期。','把时间花在对的事和对的人身上。','珍惜的不是时间，是和时间一起度过的人。'];
 const MONTH_WEEKS = [0,31,59,90,120,151,181,212,243,273,304,334].map(d => Math.floor(d/7));
+const QR_SRC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANwAAADcAQMAAAAhlF3CAAAABlBMVEUPDg3p49alu1FHAAAACXBIWXMAAA7EAAAOxAGVKw4bAAABo0lEQVRYhd2YsZGEMAxFxRA4pARKoTQojVIogZCAQfe/JO/t7twVIDnYGfM2kSz/L1nU1iUyH/MusmLzjP7xlFzwEax2Ted8yIIv3I43f6dacEAK2sUdkrBuog8g0nBmhZPqMauC6fAUhjIdzEPUbVIYpckw90U3/atuC8CQGl7BeV+2VXieXzpUAfbFwqXWEMr3ygEtyqZ+A3fsZdB7vKmjpSAiHmmCdEHA9dcWvagTQeXpIU4anTsdz3O8/DzrwMdzgIjp6LiCEFkqapxnGQjnuJvSBbnggn4zmwlNLviqUnOHLcq2120diNN79Zo0e0gq0hJJyAXZprQeJyhPuPt5Mahh6FAa1u3zVrfJYMiJGbqrCf/dTneHKpBDj7kDYl521K2JD7JwujsUghQWk1Qf96xzuaRbRyI4mEqek/a6tQ+XhV4IxmISjmX3cY89m+aD4WsMky0YnS4m127oNWBMrj6h20Sn3mvGeFAG9keVQ2b9qNu00NpmWz7RfTweVYIc95gF6U+070nIAb00431ok+jBXkN4FfgtNcq0/KdDeeEPN0FrquRgA+IAAAAASUVORK5CYII=';
+const qrImg = new Image(); qrImg.src = QR_SRC;
 const mix = (a,b,t) => Math.round(a + (b-a)*t);
 const jit = (c,w) => { const h = Math.sin(c*12.9898 + w*78.233) * 43758.5453; return 0.93 + 0.1*(h - Math.floor(h)); };
 function ember(c, w, age) { const t = Math.pow(Math.min(1, c/Math.max(1,age)), 1.5), j = jit(c,w); return [Math.round(mix(72,240,t)*j), Math.round(mix(64,192,t)*j), Math.round(mix(55,122,t)*j)]; }
@@ -191,8 +193,8 @@ function drawShare() {
   x.fillText(`${s.age} 岁 · 已走过 ${nf(s.weeksLived)} 周 · 还剩约 ${nf(s.remaining)} 个周末`, 70, 356);
   x.strokeStyle = '#26231f'; x.lineWidth = 1; x.beginPath(); x.moveTo(70, 384); x.lineTo(1010, 384); x.stroke();
   // 网格
-  const cell = 11, gap = 2, pitch = cell + gap, gw = 52 * pitch - gap, gh = 80 * pitch - gap;
-  const gx = Math.round((W - gw) / 2) + 26, gy = 420;
+  const cell = 10, gap = 2, pitch = cell + gap, gw = 52 * pitch - gap, gh = 80 * pitch - gap;
+  const gx = Math.round((W - gw) / 2) + 26, gy = 410;
   x.font = '22px "SF Mono",Menlo,monospace'; x.fillStyle = '#4a453f';
   for (let c = 0; c < 80; c += 10) { x.fillText(String(c), gx - 50, gy + c * pitch + cell); }
   x.fillText('80', gx - 50, gy + 80 * pitch - gap);
@@ -208,11 +210,13 @@ function drawShare() {
   const nl = `现在 · ${s.age} 岁`, nw = x.measureText(nl).width, ny = gy + (s.age + 1) * pitch - 12;
   x.fillStyle = '#0f0e0d'; x.fillRect(gx + gw - nw - 16, ny - 26, nw + 16, 34);
   x.fillStyle = '#e9e3d6'; x.fillText(nl, gx + gw - nw - 8, ny);
-  const qy = gy + gh + 78;
+  const qy = gy + gh + 76;
   x.fillStyle = '#857e72'; x.font = '34px "Songti SC","STSong","Noto Serif CJK SC","SimSun",serif';
   x.fillText('「' + $('#quote').textContent + '」', 70, qy);
   x.fillStyle = '#4a453f'; x.font = '26px "PingFang SC","Helvetica Neue",sans-serif';
-  x.fillText('填入你的出生年份，看看你的人生进度 → 人生进度 · 余烬', 70, H - 50);
+  x.fillText('填入你的出生年份，看看你的人生进度', 70, H - 72);
+  x.fillStyle = '#857e72'; x.font = '22px "PingFang SC","Helvetica Neue",sans-serif'; x.fillText('扫码或打开 rrjddhj2nq-ctrl.github.io/life-progress', 70, H - 40);
+  if (qrImg.complete && qrImg.naturalWidth) x.drawImage(qrImg, W - 70 - 150, H - 50 - 150, 150, 150);
   return cv;
 }
 let shareBlob = null;

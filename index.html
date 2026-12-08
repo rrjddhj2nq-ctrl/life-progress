@@ -42,19 +42,21 @@ body{color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5;-web
 .grid{display:flex;flex-direction:column;margin-left:30px;margin-top:6px;position:relative}
 .row{display:flex;gap:1px;margin-top:1px}
 .row:nth-child(10n+1){margin-top:1px}
-.c{width:var(--cell);height:var(--cell);background:#1b1917;position:relative}
-.c.l{background:var(--e);opacity:0}
-.c.cur{background:var(--now);opacity:0}
-/* 燃烧：每一格自己烧起来——白热、放大、带一圈火光，再落成余烬；少数格子迸火星；整片从上往下带着毛边推进 */
-#grid.ignite .c.l{animation:burn 1.35s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:var(--d)}
-#grid.ignite .c.l::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:burnFlash 1.1s ease-out forwards;animation-delay:var(--d)}
-#grid.ignite .c.l.spark::before{content:"";position:absolute;left:50%;top:50%;width:2px;height:2px;margin:-1px 0 0 -1px;border-radius:50%;background:#fff;opacity:0;animation:spark 1.1s ease-out forwards;animation-delay:calc(var(--d) + .2s)}
-@keyframes burn{0%{opacity:0;transform:scale(.2);filter:brightness(8) saturate(.4);box-shadow:0 0 0 0 rgba(255,170,80,0)}12%{opacity:1;transform:scale(1.5);filter:brightness(4) saturate(1.25);box-shadow:0 0 7px 1px rgba(255,190,110,.95)}35%{transform:scale(1.15);filter:brightness(1.9) saturate(1.1);box-shadow:0 0 5px 0 rgba(255,150,70,.6)}70%{transform:scale(1);filter:brightness(1.15);box-shadow:0 0 2px 0 rgba(255,140,60,.25)}100%{opacity:1;transform:scale(1);filter:brightness(1);box-shadow:0 0 0 0 rgba(255,140,60,0)}}
-@keyframes burnFlash{0%{opacity:1}20%{opacity:.7}100%{opacity:0}}
+.c{width:var(--cell);height:var(--cell);background:var(--f);position:relative}
+.c.l{background:var(--a)}
+.c.cur{background:var(--f)}
+/* 燃烧：火苗从上往下扫，没烧到的还是亮的纸；火苗到时先烧成橙红，火退去露出灰烬；本周那格一直在烧 */
+#grid.ignite .c.l::before{content:"";position:absolute;inset:0;background:var(--f);opacity:1;animation:vanish .01s linear forwards;animation-delay:calc(var(--d) + .22s)}
+#grid.ignite .c.l::after{content:"";position:absolute;inset:0;background:#ffb257;opacity:0;animation:flame .45s ease-out forwards;animation-delay:var(--d)}
+#grid.ignite .c.l .sp{position:absolute;left:50%;top:50%;width:2px;height:2px;margin:-1px 0 0 -1px;border-radius:50%;background:#ffb257;opacity:0;animation:spark 1.1s ease-out forwards;animation-delay:calc(var(--d) + .1s)}
+@keyframes flame{0%{opacity:1;background:#ffc46a;box-shadow:0 0 8px 1px rgba(255,150,60,.9)}35%{opacity:1;background:#ff6f22;box-shadow:0 0 6px 0 rgba(255,110,30,.7)}70%{opacity:.9;background:#b4522a;box-shadow:0 0 3px 0 rgba(220,90,30,.35)}100%{opacity:0;background:#b4522a;box-shadow:0 0 0 0 rgba(220,90,30,0)}}
 @keyframes spark{0%{opacity:0;transform:translate(0,0) scale(1)}15%{opacity:1}100%{opacity:0;transform:translate(var(--sx,2px),-10px) scale(.3)}}
-#grid.ignite .c.cur{animation:appear .01s linear forwards;animation-delay:var(--d)}
+#grid.ignite .c.cur::after{content:"";position:absolute;inset:0;background:#ff9a3c;box-shadow:0 0 8px 1px rgba(255,140,50,.75);opacity:0;animation:appear .01s linear forwards,flicker 1.1s ease-in-out infinite;animation-delay:var(--d),calc(var(--d) + .1s)}
+@keyframes flicker{0%,100%{filter:brightness(1.25)}50%{filter:brightness(.8)}}
+@keyframes vanish{to{opacity:0}}
 #grid.instant .c.l,#grid.instant .c.cur{opacity:1;animation:none}
-#grid.instant .c.l::before,#grid.instant .c.l::after{content:none}
+#grid.instant .c.l::before,#grid.instant .c.l::after,#grid.instant .c.cur::after{content:none}
+#grid.instant .c.cur{background:#ff9a3c;box-shadow:0 0 8px 1px rgba(255,140,50,.75)}
 @keyframes appear{to{opacity:1}}
 .ages{position:absolute;left:-30px;top:0;width:24px;height:100%;font-size:9.5px;color:var(--faint);font-family:var(--mono)}
 .ages span{position:absolute;left:0;line-height:1;transform:translateY(-50%)}
@@ -104,7 +106,7 @@ body{color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5;-web
     <div class="line"><span>已走过</span><span id="l2"></span></div>
     <div class="line"><span>还剩</span><span id="l3"></span></div>
     <div class="chart"><div class="months" id="months"></div><div class="grid" id="grid"><div class="ages" id="ages"></div></div></div>
-    <div class="legend"><b>越近的格子越亮</b>　·　白点是本周　·　每一格是一周</div>
+    <div class="legend"><b>亮的是还没到的日子</b>　·　灰的是烧过的　·　火在现在这一格</div>
     <div class="quote"><b>今日</b><span id="quote"></span></div>
     <div class="acts"><button class="btn primary" id="shareBtn">生成分享图</button><button class="btn" id="againBtn">重新填写</button></div>
   </section>
@@ -129,7 +131,8 @@ const QR_SRC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANwAAADcAQMAAAAhlF
 const qrImg = new Image(); qrImg.src = QR_SRC;
 const mix = (a,b,t) => Math.round(a + (b-a)*t);
 const jit = (c,w) => { const h = Math.sin(c*12.9898 + w*78.233) * 43758.5453; return 0.93 + 0.1*(h - Math.floor(h)); };
-function ember(c, w, age) { const t = Math.pow(Math.min(1, c/Math.max(1,age)), 1.5), j = jit(c,w); return [Math.round(mix(72,240,t)*j), Math.round(mix(64,192,t)*j), Math.round(mix(55,122,t)*j)]; }
+function paper(c, w) { const j = jit(c,w) * 1.04; return [Math.round(80*j), Math.round(75*j), Math.round(68*j)]; }
+function ash(c, w, age) { const t = Math.pow(Math.min(1, c/Math.max(1,age)), 1.3); return [mix(38,66,t), mix(35,54,t), mix(33,46,t)]; }
 
 // 年份/月份选项
 const thisYear = new Date().getFullYear();
@@ -172,9 +175,10 @@ function render() {
     for (let w = 0; w < 52; w++) {
       const lived = c < s.age || (c === s.age && w < s.weekInAgeYear), cur = c === s.age && w === s.weekInAgeYear;
       const el = document.createElement('div'); el.className = 'c' + (cur ? ' cur' : lived ? ' l' : '');
-      if (lived || cur) el.style.setProperty('--d', Math.round(c * 48 + w * 1.6 + (jit(c, w) - 0.93) * 150) + 'ms');
-      if (lived && !cur) { const [r,gg,b] = ember(c, w, s.age); el.style.setProperty('--e', `rgb(${r},${gg},${b})`); }
-      if (lived && !cur && jit(c * 3 + 1, w * 5 + 2) > 1.016) { el.classList.add('spark'); el.style.setProperty('--sx', Math.round((jit(c, w * 9) - 0.5) * 8) + 'px'); }
+      if (lived || cur) el.style.setProperty('--d', Math.round(c * 70 + w * 1.6 + (jit(c, w) - 0.93) * 150) + 'ms');
+      { const [r,gg,b] = paper(c, w); el.style.setProperty('--f', `rgb(${r},${gg},${b})`); }
+      if (lived && !cur) { const [r,gg,b] = ash(c, w, s.age); el.style.setProperty('--a', `rgb(${r},${gg},${b})`); }
+      if (lived && !cur && jit(c * 3 + 1, w * 5 + 2) > 1.016) { const sp = document.createElement('i'); sp.className = 'sp'; sp.style.setProperty('--sx', Math.round((jit(c, w * 9) - 0.5) * 8) + 'px'); el.appendChild(sp); }
       row.appendChild(el);
     }
     g.appendChild(row);
@@ -219,13 +223,13 @@ function drawShare() {
   // 网格
   const cell = 10, gap = 2, pitch = cell + gap, gw = 52 * pitch - gap, gh = 80 * pitch - gap;
   const gx = Math.round((W - gw) / 2) + 26, gy = 410;
-  x.font = '22px "SF Mono",Menlo,monospace'; x.fillStyle = '#4a453f';
+  x.font = '22px "SF Mono",Menlo,monospace'; x.fillStyle = '#6b655d';
   for (let c = 0; c < 80; c += 10) { x.fillText(String(c), gx - 50, gy + c * pitch + cell); }
   x.fillText('80', gx - 50, gy + 80 * pitch - gap);
   for (let i = 0; i < 80; i++) {
     for (let w = 0; w < 52; w++) {
       const lived = i < s.age || (i === s.age && w < s.weekInAgeYear), cur = i === s.age && w === s.weekInAgeYear;
-      if (cur) x.fillStyle = '#ffffff'; else if (lived) { const [r,g,b] = ember(i, w, s.age); x.fillStyle = `rgb(${r},${g},${b})`; } else x.fillStyle = '#1b1917';
+      if (cur) x.fillStyle = '#ff9a3c'; else if (lived) { const [r,g,b] = ash(i, w, s.age); x.fillStyle = `rgb(${r},${g},${b})`; } else x.fillStyle = '#4e4942';
       x.fillRect(gx + w * pitch, gy + i * pitch, cell, cell);
     }
   }

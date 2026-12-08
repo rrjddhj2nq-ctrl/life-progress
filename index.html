@@ -12,7 +12,7 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{min-height:100%;background:var(--bg)}
 body{color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum";min-height:100vh;min-height:100svh}
-.page{max-width:480px;margin:0 auto;padding:22px 20px 36px;min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
+.page{max-width:480px;margin:0 auto;padding:16px 18px calc(18px + env(safe-area-inset-bottom));min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
 .top{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--dim);letter-spacing:3px}
 .top b{font-family:var(--serif);font-size:15px;font-weight:400;color:var(--fg);letter-spacing:6px}
 [hidden]{display:none!important}
@@ -31,16 +31,15 @@ body{color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5;-web
 
 /* ── 结果 ── */
 .res{display:flex;flex-direction:column}
-.pct{font-family:var(--serif);font-size:78px;font-weight:400;line-height:1;letter-spacing:-2px;margin-top:14px}
-.pct small{font-size:26px;color:var(--dim);margin-left:4px;letter-spacing:2px}
-.pc{font-size:12px;color:var(--dim);letter-spacing:3px;margin-top:10px}
-.line{display:flex;justify-content:space-between;align-items:baseline;margin-top:20px;padding:10px 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);font-size:13px}
-.line span:first-child{color:var(--dim);letter-spacing:1px}
-.line span:last-child{font-family:var(--serif);font-size:16px}
-.chart{position:relative;margin-top:26px}
-.months{display:flex;margin-left:30px;font-size:9.5px;color:var(--faint);letter-spacing:.5px}
+.pct{font-family:var(--serif);font-size:64px;font-weight:400;line-height:1;letter-spacing:-2px;margin-top:10px}
+.pct small{font-size:22px;color:var(--dim);margin-left:4px;letter-spacing:2px}
+.pc{font-size:12px;color:var(--dim);letter-spacing:3px;margin-top:6px}
+.sum{margin-top:12px;padding:9px 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);font-size:12.5px;color:var(--dim);letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum b{font-family:var(--serif);font-weight:400;font-size:14px;color:var(--fg)}
+.chart{position:relative;margin-top:14px}
+.months{display:flex;margin-left:28px;font-size:10px;color:#6b655d;letter-spacing:.5px}
 .months span{flex:13;text-align:left}
-.grid{display:flex;flex-direction:column;margin-left:30px;margin-top:6px;position:relative}
+.grid{display:flex;flex-direction:column;margin-left:28px;margin-top:6px;position:relative}
 .row{display:flex;gap:1px;margin-top:1px}
 .row:nth-child(10n+1){margin-top:1px}
 .c{width:var(--cell);height:var(--cell);background:var(--f);position:relative}
@@ -49,19 +48,19 @@ body{color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5;-web
 /* 燃烧的全过程——纸盖、火焰、余烬冷却、前沿暗火、火星——都画在 #fx 这一层 canvas 上（单个 rAF 循环）；格子 DOM 只留静态色 */
 #fx{position:absolute;left:0;right:0;top:-20px;height:calc(100% + 20px);pointer-events:none;z-index:3}
 #grid.instant .c.cur{box-shadow:0 0 8px 1px rgba(255,140,50,.75)}
-.ages{position:absolute;left:-30px;top:0;width:24px;height:100%;font-size:9.5px;color:var(--faint);font-family:var(--mono)}
+.ages{position:absolute;left:-28px;top:0;width:24px;height:100%;font-size:10px;color:#6b655d;font-family:var(--mono)}
 .ages span{position:absolute;left:0;line-height:1;transform:translateY(-50%)}
 .now{position:absolute;left:-6px;right:-6px;height:1px;background:rgba(233,227,214,.55);pointer-events:none}
-.now span{position:absolute;right:0;top:-15px;font-size:10.5px;color:var(--fg);letter-spacing:2px;white-space:nowrap;background:var(--bg);padding-left:8px}
-.legend{margin-top:14px;margin-left:30px;font-size:11px;color:var(--faint);letter-spacing:.4px;display:flex;justify-content:space-between;align-items:center}
+.now span{position:absolute;left:-28px;top:3px;font-size:10px;color:var(--fg);letter-spacing:1px;white-space:nowrap}
+.legend{margin-top:12px;margin-left:28px;font-size:11px;color:var(--faint);letter-spacing:.4px;display:flex;justify-content:space-between;align-items:center}
 .legend b{color:var(--dim);font-weight:400}
 .fx{display:flex;gap:14px}
 .fx button{appearance:none;border:0;background:transparent;color:var(--faint);font:inherit;font-size:11px;letter-spacing:1px;cursor:pointer;padding:0 0 2px;border-bottom:1px solid transparent}
 .fx button.on{color:var(--fg);border-bottom-color:var(--fg)}
-.quote{margin-top:26px;font-family:var(--serif);font-size:16px;color:var(--dim);line-height:1.8}
+.quote{margin-top:34px;font-family:var(--serif);font-size:16px;color:var(--dim);line-height:1.8}
 .quote b{display:block;font-family:var(--sans);font-weight:400;font-size:10.5px;letter-spacing:3px;color:var(--faint);margin-bottom:6px}
-.acts{display:flex;gap:10px;margin-top:28px}
-.btn{flex:1;appearance:none;font:inherit;font-size:13px;letter-spacing:1.5px;height:46px;cursor:pointer;border:1px solid var(--hair);background:transparent;color:var(--fg)}
+.acts{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;appearance:none;font:inherit;font-size:13px;letter-spacing:1.5px;height:48px;cursor:pointer;border:1px solid var(--hair);background:transparent;color:var(--fg)}
 .btn.primary{background:var(--now);color:#151311;border-color:var(--now);font-weight:600}
 .btn:active{opacity:.8}
 
@@ -88,17 +87,15 @@ body{color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5;-web
     </div>
     <button class="go" id="go">看看我的余烬</button>
     <div class="note">只在你的手机上计算，不会上传任何信息</div>
+    <div class="quote"><b>今日</b><span id="quote"></span></div>
   </section>
 
   <section class="res" id="res" hidden>
     <div class="pct" id="pct">0<small>%</small></div>
     <div class="pc">已经走过的人生</div>
-    <div class="line"><span>今年</span><span id="l1"></span></div>
-    <div class="line"><span>已走过</span><span id="l2"></span></div>
-    <div class="line"><span>还剩</span><span id="l3"></span></div>
+    <div class="sum" id="sum"></div>
     <div class="chart"><div class="months" id="months"></div><div class="grid" id="grid"><div class="ages" id="ages"></div></div></div>
     <div class="legend"><b>亮的是还没到的日子</b>　·　灰的是烧过的　·　火在现在这一格</div>
-    <div class="quote"><b>今日</b><span id="quote"></span></div>
     <div class="acts"><button class="btn primary" id="shareBtn">生成分享图</button><button class="btn" id="againBtn">重新填写</button></div>
   </section>
 </div>
@@ -124,24 +121,26 @@ const mix = (a,b,t) => Math.round(a + (b-a)*t);
 const jit = (c,w) => { const h = Math.sin(c*12.9898 + w*78.233) * 43758.5453; return 0.93 + 0.1*(h - Math.floor(h)); };   // 只给分享卡的 ash() 用，保持分享卡不变
 const hash = (c,w) => { const h = Math.sin(c*12.9898 + w*78.233) * 43758.5453; return h - Math.floor(h); };
 const PAPER = Array.from({length: 13}, (_, i) => { const j = 0.94 + i * 0.01; return `rgb(${Math.round(98*j)},${Math.round(92*j)},${Math.round(84*j)})`; });
-const paperIdx = (c, w) => Math.min(12, hash(c, w) * 13 | 0);
+let NOISE = 1;
+const paperIdx = (c, w) => Math.min(12, Math.max(0, Math.round(6 + (hash(c, w) - 0.5) * 12 * NOISE)));
 const paper = (c, w) => PAPER[paperIdx(c, w)];
 function ash(c, w, age) { const t = Math.pow(Math.min(1, c/Math.max(1,age)), 1.3), j = 0.86 + 2.8 * (jit(c,w) - 0.93); return [Math.round(mix(30,74,t)*j), Math.round(mix(27,52,t)*j), Math.round(mix(25,40,t)*j)]; }
 function ashColor(c, w, s) {
-  const t = Math.pow(Math.min(1, c / Math.max(1, s.age)), 1.2), j = 0.88 + 0.24 * hash(c * 5 + 1, w * 7 + 2);
+  const t = Math.pow(Math.min(1, c / Math.max(1, s.age)), 1.2), j = 1 + (0.88 + 0.24 * hash(c * 5 + 1, w * 7 + 2) - 1) * NOISE;
   let r = mix(36, 76, t) * j, g = mix(34, 60, t) * j, b = mix(33, 48, t) * j;
   if ((c === s.age && w < s.weekInAgeYear) || c * 52 + w >= s.age * 52 + s.weekInAgeYear - 8) { r = 50 * j; g = 36 * j; b = 28 * j; }
-  else if (hash(c * 13 + 5, w * 11 + 7) < 0.08) { r = mix(r, 74, .65); g = mix(g, 70, .65); b = mix(b, 66, .65); }
+  else if (hash(c * 13 + 5, w * 11 + 7) < 0.08 * NOISE) { r = mix(r, 74, .65); g = mix(g, 70, .65); b = mix(b, 66, .65); }
   return `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
 }
 
 // 年份/月份选项
 const thisYear = new Date().getFullYear();
 const selY = $('#inY'), selM = $('#inM');
-for (let y = thisYear - 5; y >= 1930; y--) { const o = document.createElement('option'); o.value = y; o.textContent = y + ' 年'; if (y === 1995) o.selected = true; selY.appendChild(o); }
+for (let y = thisYear - 5; y >= 1930; y--) { const o = document.createElement('option'); o.value = y; o.textContent = y + ' 年'; if (y === 1993) o.selected = true; selY.appendChild(o); }
 for (let m = 1; m <= 12; m++) { const o = document.createElement('option'); o.value = m; o.textContent = m + ' 月'; if (m === 6) o.selected = true; selM.appendChild(o); }
 try { const saved = JSON.parse(localStorage.getItem('lp.share') || 'null'); if (saved) { selY.value = saved.y; selM.value = saved.m; } } catch (e) {}
 
+$('#quote').textContent = QUOTES[Math.floor((Date.now() - Date.UTC(new Date().getFullYear(),0,1))/DAY) % QUOTES.length];
 let S = null, animateNext = true;
 function compute(y, m) {
   const now = new Date();
@@ -158,9 +157,7 @@ function render() {
   const s = S;
   const animate = animateNext; animateNext = false;
   $('#pct').innerHTML = (animate ? 0 : s.pct).toFixed(1) + '<small>%</small>';
-  $('#l1').textContent = `${s.age} 岁 · 第 ${s.weekInAgeYear + 1} / 52 周`;
-  $('#l2').textContent = `${nf(s.weeksLived)} 周`;
-  $('#l3').textContent = `约 ${nf(s.remaining)} 个周末`;
+  $('#sum').innerHTML = `<b>${s.age}</b> 岁　·　已走过 <b>${nf(s.weeksLived)}</b> 周　·　还剩 <b>${nf(s.remaining)}</b> 个周末`;
   $('#quote').textContent = QUOTES[Math.floor((Date.now() - Date.UTC(s.now.getFullYear(),0,1))/DAY) % QUOTES.length];
   // 月份标签（每季度一个）
   const mo = $('#months'); mo.innerHTML = '';
@@ -168,8 +165,12 @@ function render() {
   // 网格：行=年龄，列=周
   const g = $('#grid'); stopFX(); g.querySelectorAll('.row').forEach(e => e.remove());
   g.classList.remove('ignite'); g.classList.toggle('instant', !animate);
-  const width = Math.min(440, document.querySelector('.page').clientWidth) - 20 - 30;
-  const cell = Math.max(3, Math.floor((width - 51) / 52));
+  const width = Math.min(440, document.querySelector('.page').clientWidth) - 36 - 28;
+  // 一屏放下：高度预算 = 视口 − 图表顶部 − 月份行 − 图例 − 按钮 − 底部留白；宽高取小
+  const chartTop = document.querySelector('.chart').getBoundingClientRect().top;
+  const availH = Math.max(240, window.innerHeight - chartTop - 16 - 14 - 44 - 62 - 14);
+  const cell = Math.max(3, Math.min(Math.floor((width - 51) / 52), Math.floor((availH - 79) / 80)));
+  NOISE = Math.min(1, cell / 10);
   g.style.setProperty('--cell', cell + 'px');
   for (let c = 0; c < TARGET; c++) {
     const row = document.createElement('div'); row.className = 'row'; row.dataset.c = c;
@@ -188,7 +189,7 @@ function render() {
   for (let c = 0; c < TARGET; c += 10) { const sp = document.createElement('span'); sp.textContent = c; sp.style.top = (c * pitch + cell/2) + 'px'; ag.appendChild(sp); }
   const last = document.createElement('span'); last.textContent = '80'; last.style.top = (TARGET * pitch - 1) + 'px'; ag.appendChild(last);
   const now = document.createElement('div'); now.className = 'now'; now.style.top = ((s.age + 1) * pitch - 1) + 'px';
-  now.innerHTML = `<span>现在 · ${s.age} 岁</span>`; g.appendChild(now);
+  now.innerHTML = `<span>现在</span>`; g.appendChild(now);
   // 大数字随点燃一起涨上去
   const t0 = performance.now(), dur = animate ? 1500 : 0;
   const tick = t => { const k = dur ? Math.min(1, (t - t0)/dur) : 1, e = 1 - Math.pow(1-k, 3); $('#pct').innerHTML = (s.pct * e).toFixed(1) + '<small>%</small>'; if (k < 1) requestAnimationFrame(tick); };

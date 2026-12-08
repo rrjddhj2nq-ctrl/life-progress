@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>(function(){var q=location.search;if(innerWidth>=900&&!q.includes('m=1'))location.replace('desk.html'+q);})();</script>
+<script>(function(){var q=location.search,t=navigator.maxTouchPoints>0||matchMedia('(pointer: coarse)').matches;if(!t&&innerWidth>=900&&!q.includes('m=1'))location.replace('desk.html'+q);})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>人生进度 · 你已经烧掉了多少？</title>
@@ -27,6 +27,7 @@ body{color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5;-web
 .picks select{appearance:none;-webkit-appearance:none;font:inherit;font-family:var(--serif);font-size:22px;color:var(--fg);background:#151311 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23857e72' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 12px center;border:1px solid var(--hair);height:52px;padding:0 34px 0 14px;border-radius:0;outline:none;width:100%}
 .go{margin-top:22px;appearance:none;border:0;background:var(--now);color:#151311;font:inherit;font-weight:600;font-size:15px;letter-spacing:2px;height:52px;cursor:pointer}
 .go:active{background:#d8d2c4}
+.ver{margin-top:26px;text-align:center;font-size:10px;letter-spacing:1px;color:#3a352f}
 .note{margin-top:16px;font-size:11.5px;color:var(--faint);text-align:center;letter-spacing:.5px}
 
 /* ── 结果 ── */
@@ -88,6 +89,7 @@ body{color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5;-web
     <button class="go" id="go">看看我的余烬</button>
     <div class="note">只在你的手机上计算，不会上传任何信息</div>
     <div class="quote"><b>今日</b><span id="quote"></span></div>
+    <div class="ver">版本 12.08 · 第 3 版</div>
   </section>
 
   <section class="res" id="res" hidden>

@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script>(function(){var q=location.search;if(innerWidth<900&&!q.includes('d=1'))location.replace('index.html'+q);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>人生进度 · 余烬</title>
+<style>
+@font-face{font-family:"Inter";src:url("InterVariable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{
+  --bg:#0f0e0d;--fg:#e9e3d6;--dim:#857e72;--faint:#4a453f;--hair:#26231f;--now:#ffffff;
+  --serif:"Songti SC","Noto Serif SC","Source Han Serif SC",serif;--sans:"Inter","PingFang SC","Helvetica Neue",sans-serif;--mono:"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+html{color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:13px;line-height:1.5;height:100vh;overflow:hidden;
+  padding:26px 44px 26px;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum";user-select:none;cursor:default}
+html.native body{padding-top:38px}
+[hidden]{display:none!important}
+
+/* ───── 顶行：题名与控件 ───── */
+.top{flex:none;display:flex;align-items:baseline;gap:22px;margin-bottom:22px}
+.top .t{font-family:var(--serif);font-size:21px;letter-spacing:6px;line-height:1}
+.top .st{font-size:12px;color:var(--dim);letter-spacing:.5px}
+.top .sp{flex:1}
+.tabs{display:flex;gap:18px;font-size:12.5px}
+.tabs button{appearance:none;border:0;background:transparent;color:var(--dim);font:inherit;cursor:pointer;padding:0 0 2px;letter-spacing:1px;border-bottom:1px solid transparent}
+.tabs button.on{color:var(--fg);border-bottom-color:var(--fg)}
+.zoom{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
+.zoom button{appearance:none;border:1px solid var(--hair);background:transparent;color:var(--dim);width:20px;height:20px;cursor:pointer;font-size:13px;line-height:1}
+.zoom button:hover{color:var(--fg);border-color:var(--dim)}
+.zoom .zv{font-family:var(--mono);font-size:11px;width:40px;text-align:center}
+.gear{appearance:none;border:0;background:transparent;color:var(--dim);font:inherit;font-size:12.5px;cursor:pointer;letter-spacing:1px;padding:0 0 2px}
+.gear:hover{color:var(--fg)}
+
+/* ───── 主体 ───── */
+.body{flex:1;min-height:0;display:flex;gap:40px}
+.side{width:250px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--hair);padding-right:36px}
+.side .big{font-family:var(--serif);font-size:72px;font-weight:400;line-height:1;letter-spacing:-1px;margin-top:6px}
+.side .big small{font-size:20px;color:var(--dim);margin-left:8px;letter-spacing:3px}
+.side .cap{font-size:12px;color:var(--dim);margin-top:12px;letter-spacing:.3px}
+.side .cap .say{display:block;font-family:var(--serif);font-size:14px;color:var(--fg);opacity:.85;margin-top:8px;letter-spacing:.2px;line-height:1.6}
+.side .rows{margin-top:34px;font-size:11px}
+.side .rows div{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-top:1px solid var(--hair)}
+.side .rows span:first-child{color:var(--dim);letter-spacing:2px}
+.side .rows span:last-child{font-family:var(--serif);font-size:15px;letter-spacing:.2px;color:var(--fg)}
+.side .bar{height:2px;background:#55504a;margin-top:26px;position:relative}
+.side .bar i{position:absolute;left:0;top:0;bottom:0;background:#2b2825}
+.side .bar b{position:absolute;top:-3px;width:3px;height:8px;background:#ff9a3c;box-shadow:0 0 6px rgba(255,140,50,.8)}
+.side .quote{margin-top:auto;font-family:var(--serif);font-size:15px;color:var(--dim);line-height:1.75}
+.side .quote b{display:block;font-family:var(--sans);font-weight:400;font-size:11px;letter-spacing:2px;color:var(--faint);margin-bottom:7px}
+.main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+.box{position:relative;display:flex;flex-direction:column;align-self:center}
+.grid{display:flex;margin-left:38px;position:relative}
+.grp{display:flex;gap:1px}.grp+.grp{margin-left:4px}
+.col{display:flex;flex-direction:column;gap:2px}
+.c{width:var(--cell);height:var(--cell);background:var(--f);position:relative}
+.c.lived{background:var(--a)}
+.c.cur{background:#ff9a3c}
+/* 燃烧的全过程——纸盖、火焰、余烬冷却、前沿暗火、火星——都画在 #fx 这一层 canvas 上（单个 rAF 循环）；格子 DOM 只留静态色 */
+#fx{position:absolute;left:0;right:0;top:-28px;height:calc(100% + 28px);pointer-events:none;z-index:3}
+.c:hover{outline:1px solid var(--now);outline-offset:1px;transform:scale(1.4);z-index:2}
+.nowline{position:absolute;top:-18px;bottom:0;width:1px;background:rgba(233,227,214,.3);pointer-events:none}
+.nowline span{position:absolute;top:-16px;left:7px;font-size:10.5px;color:var(--fg);letter-spacing:2px;white-space:nowrap}
+.nowline b{position:absolute;bottom:-22px;left:0;font-family:var(--serif);font-size:11.5px;font-weight:400;color:var(--fg);white-space:nowrap;letter-spacing:.5px}
+.months{position:absolute;left:0;top:0;width:34px;pointer-events:none}
+.months span{position:absolute;right:8px;font-size:10.5px;color:#5a544c;line-height:1;white-space:nowrap}
+.ages{position:relative;height:22px;margin-left:38px;font-size:10.5px;color:#5a544c}
+.ages span{position:absolute;top:6px;line-height:1;white-space:nowrap}
+.cap{margin-left:38px;margin-top:14px;font-size:11px;color:var(--faint);letter-spacing:.4px}
+.cap b{color:var(--dim);font-weight:400}
+/* 今年：主网格下方的一条细尺 */
+.yearstrip{margin:30px 0 0 38px;display:flex;align-items:center;gap:14px}
+.yearstrip .yl{font-size:10.5px;color:var(--dim);letter-spacing:2px;white-space:nowrap}
+.yearstrip .ticks{flex:1;display:flex;gap:1px;align-items:flex-end;height:12px}
+.yearstrip .t{flex:1;height:8px;background:var(--f,#55504a);position:relative}
+.yearstrip .t.l{background:var(--a,#55504a)}
+.yearstrip .t.c{background:#ff9a3c;height:12px;box-shadow:0 0 6px rgba(255,140,50,.7)}
+.yearstrip .yr{font-family:var(--serif);font-size:11.5px;color:var(--dim);white-space:nowrap;letter-spacing:.3px}
+
+/* ───── 悬浮说明 ───── */
+.tip{position:fixed;z-index:10;pointer-events:none;background:#151311;border:1px solid var(--hair);padding:8px 11px;min-width:170px;
+  box-shadow:0 12px 30px rgba(0,0,0,.6);transform:translate(-50%,-100%);margin-top:-12px;opacity:0;transition:opacity .12s}
+.tip.show{opacity:1}
+.tip .t1{font-size:13px;display:flex;justify-content:space-between;gap:14px;align-items:baseline}
+.tip .t1 span:last-child{font-size:11px;color:var(--dim);letter-spacing:1px}
+.tip .t2{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:4px}
+
+/* ───── 今年 ───── */
+.yearwrap{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(8,minmax(0,1fr));gap:6px;align-content:center;padding:0 0 30px}
+.yq{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;min-height:0}
+.wk{position:relative;min-height:0;border:1px solid #4a453f;background:#3f3a35;padding:9px 10px;display:flex;flex-direction:column;justify-content:space-between}
+.wk .wn{font-family:var(--mono);font-size:10.5px;color:#a39b90}
+.wk .wd{font-size:11px;color:#a39b90;white-space:nowrap;letter-spacing:-.1px}
+.wk .mo{position:absolute;right:9px;top:8px;font-size:10.5px;color:#857e72}
+.wk.lived{background:#262320;border-color:#3a332c}
+.wk.lived .wn{color:#857e72}.wk.lived .wd{color:#6f685c}
+.wk.cur{background:#ff9a3c;border-color:#ff9a3c;box-shadow:0 0 10px rgba(255,140,50,.55)}
+.wk.cur .wn,.wk.cur .wd,.wk.cur .mo{color:#151311}
+.yearhead{position:absolute;left:0;bottom:4px;font-size:11.5px;color:var(--faint);letter-spacing:.3px}
+#yearPanel{position:relative}
+
+/* ───── 设置 ───── */
+.overlay{position:fixed;inset:0;background:rgba(5,4,3,.7);z-index:20;display:flex;align-items:center;justify-content:center}
+.dialog{width:380px;background:#151311;border:1px solid var(--hair);padding:22px 24px 20px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.dialog .dtitle{font-family:var(--serif);font-size:18px;letter-spacing:3px;margin-bottom:18px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.field>span{font-size:13px;color:var(--dim);letter-spacing:1px}
+.field input[type=date],.field input[type=number]{appearance:none;font:inherit;font-size:13px;color:var(--fg);background:#0f0e0d;border:1px solid var(--hair);height:32px;padding:0 10px;outline:none;width:170px;text-align:center;font-family:var(--mono)}
+.field input:focus{border-color:var(--dim)}
+.stepper{display:flex;align-items:center;border:1px solid var(--hair);background:#0f0e0d}
+.stepper button{appearance:none;border:0;background:transparent;color:var(--dim);width:30px;height:32px;font-size:16px;cursor:pointer}
+.stepper button:hover{color:var(--fg)}
+.stepper input{border:0!important;background:transparent!important;width:70px!important;-moz-appearance:textfield}
+.stepper input::-webkit-inner-spin-button{display:none}
+.hint{font-size:11.5px;color:var(--faint);margin:-2px 0 16px}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+.btn{appearance:none;font:inherit;font-size:13px;letter-spacing:1px;height:32px;padding:0 16px;cursor:pointer;border:1px solid var(--hair);background:transparent;color:var(--dim)}
+.btn:hover{color:var(--fg);border-color:var(--dim)}
+.btn.primary{background:var(--now);border-color:var(--now);color:#151311}
+/* 静态模式（?static=1）：只有 DOM 静态色，不建 canvas */
+html.static .c.cur{box-shadow:0 0 8px 1px rgba(255,140,50,.75)}
+html.static .c:hover{transform:none}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="t">余烬</span><span class="st" id="st">一周一格 · 假设活到 80 岁</span>
+  <span class="sp"></span>
+  <nav class="tabs" id="seg"><button data-tab="all" class="on">全景</button><button data-tab="year">今年</button></nav>
+  <div class="zoom" id="zoomBox"><span>缩放</span><button id="zOut" title="缩小">−</button><span class="zv" id="zoomVal">100%</span><button id="zIn" title="放大">+</button></div>
+  <button class="gear" id="gearBtn">设置</button>
+</header>
+
+<div class="body">
+  <aside class="side">
+    <div class="big" id="bigRemain">2,414<small>周</small></div>
+    <div class="cap" id="bigCap">还剩下的周末 · ≈ 46.4 年</div>
+    <div class="rows">
+      <div><span>已燃</span><span id="rBurn"></span></div>
+      <div><span>今天</span><span id="rToday"></span></div>
+      <div><span>已活</span><span id="rLived"></span></div>
+      <div><span>今年</span><span id="rYear"></span></div>
+    </div>
+    <div class="bar"><i id="barFill" style="width:0"></i><b id="barNow" style="left:0"></b></div>
+    <div class="quote"><b>今日</b><span id="quote"></span></div>
+  </aside>
+
+  <main class="main" id="allPanel">
+    <div class="box" id="box">
+      <div class="months" id="months"></div>
+      <div class="grid" id="grid"></div>
+      <div class="ages" id="ages"></div>
+      <div class="yearstrip" id="yearstrip"><span class="yl">今年</span><div class="ticks" id="yticks"></div><span class="yr" id="yright"></span></div>
+      <div class="cap"><b>亮的是还没到的日子</b>　·　灰的是烧过的　·　火在现在这一格</div>
+    </div>
+  </main>
+
+  <main class="main" id="yearPanel" hidden>
+    <div class="yearwrap" id="yearwrap"></div>
+    <div class="yearhead" id="ytitle"></div>
+  </main>
+</div>
+
+<div class="tip" id="tip"><div class="t1"><span id="tipT"></span><span id="tipP"></span></div><div class="t2" id="tipD"></div></div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="dialog">
+    <div class="dtitle">设置</div>
+    <label class="field"><span>生日</span><input type="date" id="inB"></label>
+    <label class="field"><span>目标年龄</span><div class="stepper"><button id="tMinus" type="button">−</button><input type="number" id="inT" min="60" max="120"><button id="tPlus" type="button">+</button></div></label>
+    <div class="hint" id="hint">按目标年龄 × 52 周计算总格数。</div>
+    <div class="actions"><button class="btn" id="cancelBtn">取消</button><button class="btn primary" id="saveBtn">保存</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+const STATIC = params.get('static') === '1';
+if (STATIC) document.documentElement.classList.add('static');
+
+const QUOTES = [
+  '第二条命，是你意识到你只有一条的那一刻。','所谓一辈子，其实就是 4160 个星期。','今天，是你余生里最年轻的一天。',
+  '一年只有 52 个周末，这个就是其中之一。','时间不是在流逝，是你在花费它。','拖延不会让格子停下，只会让它空着。',
+  '不要等到只剩几格，才开始想怎么填。','每多一格，就少一格；怎么填，由你。','现在的这一格，正在被写下。',
+  '重要的不是活了多久，而是记住了多少个星期。','把时间花在对的事和对的人身上。','珍惜的不是时间，是和时间一起度过的人。'];
+const MONTH_WEEKS = [0,31,59,90,120,151,181,212,243,273,304,334].map(d => Math.floor(d/7));
+const DAY = 86400000;
+const pad = n => String(n).padStart(2,'0');
+const nf = n => n.toLocaleString('en-US');
+
+const pd = s => { const [y,m,d] = s.split('-').map(Number); return {y,m,d}; };
+const utc = o => Date.UTC(o.y, o.m-1, o.d);
+const iso = ms => { const t = new Date(ms); return `${t.getUTCFullYear()}-${pad(t.getUTCMonth()+1)}-${pad(t.getUTCDate())}`; };
+const today = () => { const t = new Date(); return `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`; };
+const dayOfYear = s => Math.floor((utc(pd(s)) - Date.UTC(pd(s).y,0,1)) / DAY) + 1;
+
+function compute(bS, nowS, target) {
+  const b = pd(bS), now = pd(nowS);
+  const days = Math.max(0, Math.floor((utc(now) - utc(b)) / DAY));
+  const weeksLived = Math.floor(days / 7);
+  let age = now.y - b.y; if (now.m*100 + now.d < b.m*100 + b.d) age--;
+  const lastB = {y: b.y + age, m: b.m, d: b.d};
+  const daysInYear = Math.max(0, Math.floor((utc(now) - utc(lastB)) / DAY));
+  const weekInAgeYear = Math.min(51, Math.floor(daysInYear / 7));
+  const total = target * 52, remaining = Math.max(0, total - weeksLived);
+  const pct = weeksLived >= total ? 100 : weeksLived / total * 100;
+  let y = now.y - b.y, m = now.m - b.m, d = now.d - b.d;
+  if (d < 0) { m--; d += new Date(Date.UTC(now.y, now.m-1, 0)).getUTCDate(); }
+  if (m < 0) { m += 12; y--; }
+  if (days < 0) y = m = d = 0;
+  const cellStart = (c, w) => utc(b) + (c*52 + w) * DAY * 7;
+  return { b, now, days, weeksLived, age, daysInYear, weekInAgeYear, total, remaining, pct, y, m, d, cellStart };
+}
+
+/* ── settings ── */
+let S = null;
+try { S = window.__nativeSettings ? {...window.__nativeSettings} : JSON.parse(localStorage.getItem('lg.settings') || 'null'); } catch (e) {}
+if (params.get('b')) S = {...(S||{}), birthday: params.get('b')};
+if (params.get('target')) S = {...(S||{}), targetAge: +params.get('target')};
+const firstLaunch = !S || !S.birthday;
+if (!S) S = {};
+S.targetAge = Math.min(120, Math.max(60, +S.targetAge || 80));
+S.zoom = Math.min(2.5, Math.max(1, +S.zoom || 1));
+if (!S.birthday) { const t = new Date(); t.setFullYear(t.getFullYear() - 30); S.birthday = `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`; }
+const save = () => { try { localStorage.setItem('lg.settings', JSON.stringify(S)); } catch (e) {} if (window.native && window.native.postMessage) window.native.postMessage({birthday: S.birthday, targetAge: S.targetAge, zoom: S.zoom, theme: 'embers'}); };
+
+const NOW = params.get('now') || today();
+let TAB = params.get('tab') === 'year' ? 'year' : 'all';
+let stats = null;
+
+/* ── 颜色：没烧到的纸是亮的，烧过的按远近化成灰烬；每格的噪声用 hash 打散，相邻格不连成片 ── */
+const mix = (a, b, t) => Math.round(a + (b - a) * t);
+const hash = (c, w) => { const h = Math.sin(c * 12.9898 + w * 78.233) * 43758.5453; return h - Math.floor(h); };
+const PAPER = Array.from({length: 13}, (_, i) => { const j = 0.94 + i * 0.01; return `rgb(${Math.round(98 * j)},${Math.round(92 * j)},${Math.round(84 * j)})`; });
+const paperIdx = (c, w) => Math.min(12, hash(c, w) * 13 | 0);
+const paper = (c, w) => PAPER[paperIdx(c, w)];
+function ashColor(c, w, s) {
+  const t = Math.pow(Math.min(1, c / Math.max(1, s.age)), 1.2), j = 0.88 + 0.24 * hash(c * 5 + 1, w * 7 + 2);
+  let r = mix(36, 76, t) * j, g = mix(34, 60, t) * j, b = mix(33, 48, t) * j;
+  if ((c === s.age && w < s.weekInAgeYear) || c * 52 + w >= s.age * 52 + s.weekInAgeYear - 8) { r = 50 * j; g = 36 * j; b = 28 * j; }   // 焦边：当前列走过的格子 + 最近 8 周
+  else if (hash(c * 13 + 5, w * 11 + 7) < 0.08) { r = mix(r, 74, .65); g = mix(g, 70, .65); b = mix(b, 66, .65); }                     // 6% 的格子带一点白灰
+  return `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+}
+
+function renderText() {
+  const s = stats;
+  $('#st').textContent = `一周一格 · 假设活到 ${S.targetAge} 岁`;
+  $('#bigRemain').innerHTML = `${nf(s.remaining)}<small>周</small>`;
+  $('#bigCap').innerHTML = `还剩下的周末 · ≈ ${(s.remaining/52).toFixed(1)} 年<br><span class="say">已经烧掉 ${s.pct.toFixed(1)}%，剩下的每一个周末都算数。</span>`;
+  $('#rBurn').textContent = `${nf(s.weeksLived)} 周 · ${s.pct.toFixed(1)}%`;
+  $('#rToday').textContent = `第 ${nf(s.weeksLived + 1)} 周 · 第 ${nf(s.days + 1)} 天`;
+  $('#rLived').textContent = `${s.y} 年 ${s.m} 个月 ${s.d} 天`;
+  $('#rYear').textContent = `第 ${s.weekInAgeYear + 1} / 52 周 · ${s.age} 岁`;
+  $('#ytitle').textContent = `你的第 ${s.age + 1} 岁 · 已过 ${s.weekInAgeYear} / 52 周 · ${S.birthday.replace(/-/g,'.')} 起`;
+  $('#quote').textContent = QUOTES[dayOfYear(NOW) % QUOTES.length];
+  const t0 = performance.now(), dur = STATIC ? 0 : 1000, to = s.pct;
+  const paint = p => { $('#barFill').style.width = p + '%'; $('#barNow').style.left = p + '%'; };
+  if (!dur) { paint(to); return; }
+  const step = t => { const k = Math.min(1, (t - t0)/dur), e = 1 - Math.pow(1-k, 3); paint(to * e); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+function buildGrid() {
+  const g = $('#grid'); stopFX(); g.innerHTML = '';
+  const target = S.targetAge, groups = Math.ceil(target / 10);
+  for (let gi = 0; gi < groups; gi++) {
+    const grp = document.createElement('div'); grp.className = 'grp'; grp.dataset.g = gi;
+    for (let c = gi*10; c < Math.min(target, (gi+1)*10); c++) {
+      const col = document.createElement('div'); col.className = 'col'; col.dataset.c = c;
+      for (let w = 0; w < 52; w++) {
+        const lived = c < stats.age || (c === stats.age && w < stats.weekInAgeYear);
+        const cur = c === stats.age && w === stats.weekInAgeYear;
+        const el = document.createElement('div');
+        el.className = 'c ' + (cur ? 'cur' : lived ? 'lived' : '');
+        el.style.setProperty('--f', paper(c, w));
+        if (lived && !cur) el.style.setProperty('--a', ashColor(c, w, stats));
+        el.dataset.c = c; el.dataset.w = w;
+        col.appendChild(el);
+      }
+      grp.appendChild(col);
+    }
+    g.appendChild(grp);
+  }
+  const mo = $('#months'); mo.innerHTML = '';
+  for (let i = 0; i < 12; i++) { const sp = document.createElement('span'); sp.textContent = (i+1) + '月'; sp.dataset.w = i; mo.appendChild(sp); }
+  const ag = $('#ages'); ag.innerHTML = '';
+  for (let c = 0; c < target; c += 10) { const sp = document.createElement('span'); sp.textContent = c + '岁'; sp.dataset.c = c; ag.appendChild(sp); }
+  const last = document.createElement('span'); last.textContent = target + '岁'; last.id = 'ageLast'; ag.appendChild(last);
+}
+
+function layout() {
+  document.querySelectorAll('.nowline').forEach(e => e.remove());
+  const area = $('#allPanel'); const W = area.clientWidth - 40, H = area.clientHeight - 36 - 62 - 24;
+  if (W <= 0 || H <= 0) { stopFX(); return; }
+  const groups = Math.ceil(S.targetAge / 10), z = S.zoom;
+  let cell = Math.floor(Math.min((W - (groups-1)*4 - (S.targetAge-groups)*1) / S.targetAge, (H - 51*2) / 52) / z);
+  cell = Math.max(4, cell);
+  const box = $('#box'); box.style.setProperty('--cell', cell + 'px');
+  const pitch = cell + 2;
+  box.querySelectorAll('#months span').forEach(sp => { sp.style.top = (MONTH_WEEKS[+sp.dataset.w] * pitch + cell/2 - 5.5) + 'px'; });
+  const grid = $('#grid'), grect = grid.getBoundingClientRect(), arect = $('#ages').getBoundingClientRect();
+  box.querySelectorAll('#ages span[data-c]').forEach(sp => { const col = grid.querySelector(`.col[data-c="${sp.dataset.c}"]`); sp.style.left = (col.getBoundingClientRect().left - arect.left) + 'px'; });
+  const lc = grid.querySelector(`.col[data-c="${S.targetAge-1}"]`);
+  $('#ageLast').style.left = (lc.getBoundingClientRect().right - arect.left - $('#ageLast').offsetWidth) + 'px';
+  if (stats.age < S.targetAge) {
+    const col = grid.querySelector(`.col[data-c="${stats.age}"]`); const r = col.getBoundingClientRect();
+    const nl = document.createElement('div'); nl.className = 'nowline';
+    nl.style.left = (r.left - grect.left + r.width/2) + 'px'; nl.innerHTML = `<span>现在</span><b>${stats.age} 岁</b>`; grid.appendChild(nl);
+  }
+  $('#zoomVal').textContent = Math.round(S.zoom * 100) + '%';
+  if (fxOn && (!fx || fx.gw !== grid.clientWidth || fx.gh !== grid.clientHeight || fx.cw !== cell)) startFX(true);   // 尺寸变了：按新几何重建 canvas，时间线接着走
+}
+
+/* ── 今年细尺（主网格下方）── */
+function buildYearStrip() {
+  const s = stats, tk = $('#yticks'); tk.innerHTML = '';
+  for (let w = 0; w < 52; w++) {
+    const lived = w < s.weekInAgeYear, cur = w === s.weekInAgeYear;
+    const t = document.createElement('div'); t.className = 't' + (cur ? ' c' : lived ? ' l' : '');
+    if (lived && !cur) t.style.setProperty('--a', ashColor(s.age, w, s));
+    tk.appendChild(t);
+  }
+  $('#yright').textContent = `${s.age + 1} 岁 · 第 ${s.weekInAgeYear + 1} / 52 周`;
+}
+
+/* ── tooltip ── */
+const tip = $('#tip');
+function showTip(e) {
+  const el = e.target.closest('.c'); if (!el) return;
+  const c = +el.dataset.c, w = +el.dataset.w, s = stats;
+  const cur = el.classList.contains('cur'), lived = el.classList.contains('lived');
+  $('#tipT').textContent = `第 ${c+1} 岁 · 第 ${w+1} 周`;
+  $('#tipP').textContent = cur ? '本周' : lived ? '已走过' : '未到来';
+  $('#tipD').textContent = `${iso(s.cellStart(c,w))} ~ ${iso(s.cellStart(c,w) + 6*DAY)}`;
+  const r = el.getBoundingClientRect();
+  tip.style.left = Math.min(window.innerWidth - 100, Math.max(100, r.left + r.width/2)) + 'px';
+  tip.style.top = r.top + 'px';
+  tip.classList.add('show');
+}
+function hideTip() { tip.classList.remove('show'); }
+
+/* ── 今年 ── */
+function buildYear() {
+  const s = stats, wrap = $('#yearwrap'); wrap.innerHTML = '';
+  let q = null;
+  for (let i = 0; i < 52; i++) {
+    if (i % 7 === 0) { q = document.createElement('div'); q.className = 'yq'; wrap.appendChild(q); }
+    const lived = i < s.weekInAgeYear, cur = i === s.weekInAgeYear;
+    const st = new Date(s.cellStart(s.age, i)), en = new Date(s.cellStart(s.age, i) + 6*DAY);
+    const el = document.createElement('div'); el.className = 'wk ' + (cur ? 'cur' : lived ? 'lived' : 'future');
+    const newMonth = i === 0 || st.getUTCMonth() !== new Date(s.cellStart(s.age, i-1)).getUTCMonth();
+    el.innerHTML = `<span class="wn">W${pad(i+1)}</span>${newMonth ? `<span class="mo">${st.getUTCMonth()+1}月</span>` : ''}<span class="wd">${pad(st.getUTCMonth()+1)}.${pad(st.getUTCDate())}–${pad(en.getUTCMonth()+1)}.${pad(en.getUTCDate())}</span>`;
+    q.appendChild(el);
+  }
+}
+
+/* ── tabs / zoom ── */
+function setTab(t) {
+  TAB = t;
+  $('#allPanel').hidden = t !== 'all'; $('#yearPanel').hidden = t !== 'year';
+  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $('#zoomBox').style.visibility = t === 'year' ? 'hidden' : 'visible';
+  if (t === 'all') requestAnimationFrame(layout);
+}
+document.querySelectorAll('#seg button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+$('#zIn').addEventListener('click', () => { S.zoom = Math.min(2.5, S.zoom + 0.25); layout(); save(); });
+$('#zOut').addEventListener('click', () => { S.zoom = Math.max(1, S.zoom - 0.25); layout(); save(); });
+
+/* ── dialog ── */
+const openDialog = first => { $('#inB').value = S.birthday; $('#inT').value = S.targetAge; $('#overlay').hidden = false; $('#hint').textContent = first ? '第一次见面：填上生日，格子就会按你的人生来填。' : '按目标年龄 × 52 周计算总格数。'; $('#cancelBtn').textContent = first ? '先用估算看看' : '取消'; };
+const closeDialog = () => { $('#overlay').hidden = true; };
+$('#gearBtn').addEventListener('click', () => openDialog(false));
+$('#cancelBtn').addEventListener('click', closeDialog);
+$('#tMinus').addEventListener('click', () => { $('#inT').value = Math.max(60, +$('#inT').value - 5); });
+$('#tPlus').addEventListener('click', () => { $('#inT').value = Math.min(120, +$('#inT').value + 5); });
+$('#saveBtn').addEventListener('click', () => { const b = $('#inB').value; if (!b) return; S.birthday = b; S.targetAge = Math.min(120, Math.max(60, +$('#inT').value || 80)); save(); closeDialog(); renderAll(); });
+$('#overlay').addEventListener('click', e => { if (e.target === $('#overlay')) closeDialog(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#overlay').hidden) closeDialog(); });
+
+/* ── render ── */
+/* ── 特效引擎：纸盖 / 火焰 / 余烬冷却 / 暗火 / 火星，全部画在 #fx（单 canvas、单个 rAF 循环）── */
+/* 单格火焰 0.45s 的颜色关键帧：0–25% #ffd27a → 25–60% #ff8a2a → 60–85% #d9481c → 85–100% 淡出到透明 */
+const FLAME_LUT = (() => {
+  const K = [[0,255,210,122,1],[.25,255,138,42,1],[.6,217,72,28,1],[.85,217,72,28,1],[1,217,72,28,0]], out = [];
+  for (let i = 0; i <= 64; i++) {
+    const p = i / 64; let k = 0; while (K[k + 1][0] < p) k++;
+    const a = K[k], b = K[k + 1], u = (p - a[0]) / (b[0] - a[0] || 1);
+    out.push(`rgba(${Math.round(a[1] + (b[1] - a[1]) * u)},${Math.round(a[2] + (b[2] - a[2]) * u)},${Math.round(a[3] + (b[3] - a[3]) * u)},${(a[4] + (b[4] - a[4]) * u).toFixed(3)})`);
+  }
+  return out;
+})();
+/* 本周格子：#ff9a3c 的亮度以 3s 为周期在 0.9–1.1 之间缓动（从 1.0 起相，接上 DOM 的静态色） */
+const CUR_LUT = Array.from({length: 32}, (_, i) => { const k = 1 + 0.1 * Math.sin(i / 32 * 6.2832); return `rgb(${Math.min(255, Math.round(255 * k))},${Math.round(154 * k)},${Math.round(60 * k)})`; });
+/* 预渲染 sprite：火苗、火星，绘制时只用 drawImage */
+const sprite = stops => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); stops.forEach(s => r.addColorStop(s[0], s[1])); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c; };
+const SPR_FLAME = sprite([[0, '#ffe0a0'], [.45, 'rgba(255,138,42,.85)'], [1, 'rgba(255,138,42,0)']]);
+const SPR_SPARK = sprite([[0, '#fff6d8'], [.22, '#ffb060'], [.7, 'rgba(255,176,96,0)'], [1, 'rgba(255,176,96,0)']]);
+
+/* o = {vertical, TOP, paper, paperIdx, pos(), pitch(), gen, alive(), T0}；s = {age, weekInAgeYear}
+   vertical：web 端（列=年龄）；否则分享页（行=年龄） */
+function buildFX(grid, s, o) {
+  const first = grid.querySelector('.c'); if (!first) return null;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), TOP = o.TOP, vert = o.vertical, PAPER = o.paper;
+  const gw = grid.clientWidth, gh = grid.clientHeight, cw = first.offsetWidth, pitch = o.pitch();
+  const pos = o.pos(), age = s.age, hasCur = age < pos.length, lastC = hasCur ? age : pos.length - 1;
+  if (!gw || !gh || lastC < 0) return null;
+  const cv = document.createElement('canvas'); cv.id = 'fx'; grid.appendChild(cv);
+  cv.width = Math.round(gw * dpr); cv.height = Math.round((gh + TOP) * dpr);
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  /* 每格的几何与时间线：X/Y 左上角；D 点燃时刻；E0/TAU 冷却参数；TE 冷到 e<0.01 的时刻；PH 闪烁相位 */
+  const N = lastC * 52 + (hasCur ? s.weekInAgeYear + 1 : 52), F = Float32Array;
+  const X = new F(N), Y = new F(N), D = new F(N), TE = new F(N), TAU = new F(N), E0 = new F(N), PH = new F(N), PB = new Uint8Array(N), ORD = new Int32Array(N), LI = new Int32Array(N);
+  const LW = vert ? lastC + 2 : 52;
+  const cStart = new Int32Array(pos.length + 1), cMin = new F(pos.length).fill(1e9);   // 每列（行）的起始下标、最早点燃时刻
+  let i = 0, tSweep = 0, maxTE = 0, dCur = 0;
+  for (let c = 0; c <= lastC; c++) { cStart[c] = i; for (let w = 0, n = c === age ? s.weekInAgeYear + 1 : 52; w < n; w++, i++) {
+    X[i] = vert ? pos[c] : w * pitch; Y[i] = (vert ? w * pitch : pos[c]) + TOP;   // canvas 坐标：比网格多出上方 TOP 像素
+    const d = c * 60 + w * 2 + hash(c, w) * 160, e0 = 0.22 + 0.3 * hash(c * 3 + 1, w * 5 + 2);
+    const tau = 1000 * (c >= age - 1 ? 36 : 3.5 + 26 * Math.pow(c / Math.max(1, age), 1.6)) * (0.8 + 0.4 * hash(c * 13 + 7, w * 11 + 3));
+    LI[i] = vert ? w * LW + c : c * LW + w;
+    D[i] = d; E0[i] = e0; TAU[i] = tau; TE[i] = d + 450 + tau * Math.log(e0 / .01); PH[i] = hash(c * 17 + 5, w * 13 + 9) * 6.2832; PB[i] = o.paperIdx(c, w); ORD[i] = i;
+    if (d > tSweep) tSweep = d; if (TE[i] > maxTE) maxTE = TE[i]; if (c === age && d > dCur) dCur = d; if (d < cMin[c]) cMin[c] = d;
+  } }
+  cStart[lastC + 1] = N;
+  tSweep += 450; const tCur = dCur + 450, iCur = N - 1;
+  ORD.sort((a, b) => TE[a] - TE[b]);   // 冷却期短的排前面，凉透一格就跳过一格
+  const colPitch = pos.length > 1 ? pos[1] - pos[0] : cw + 2;
+  /* 低分辨率余烬缓冲：每格 1 像素，放大时双线性插值 → 柔光而不是色块；hot() 取较亮者，冷却与暗火可叠加 */
+  const LH = vert ? 52 : lastC + 2, low = document.createElement('canvas'); low.width = LW; low.height = LH;
+  const lx = low.getContext('2d'), limg = lx.createImageData(LW, LH), l32 = new Uint32Array(limg.data.buffer);
+  const sx = vert ? (lastC > 0 ? (pos[lastC] - pos[0]) / lastC : colPitch) : pitch, sy = vert ? pitch : (lastC > 0 ? (pos[lastC] - pos[0]) / lastC : colPitch);
+  const dx0 = vert ? pos[0] + cw / 2 - sx / 2 : (cw - pitch) / 2, dy0 = vert ? TOP + (cw - pitch) / 2 : pos[0] + cw / 2 - sy / 2;
+  let anyLow = false;
+  const hot = (i, e, u) => { const a = Math.min(1, e) * 255 | 0; if (!a) return; const k = Math.pow(Math.min(1, u), 1.2); l32[LI[i]] = (a << 24) | (Math.round(45 + 85 * k) << 16) | (Math.round(110 + 95 * k) << 8) | 255; anyLow = true; };
+  /* 纸盖底图：整列（行）还没点到火时，直接从这里整段拷到 #fx，省掉成百上千次 fillRect；dpr 不是整数时拷贝会对不齐，退回逐格画 */
+  const pc = dpr % 1 ? null : document.createElement('canvas');
+  if (pc) {
+    pc.width = cv.width; pc.height = Math.round(gh * dpr);
+    const px = pc.getContext('2d'); px.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (let k = 0; k < N; k++) { px.fillStyle = PAPER[PB[k]]; px.fillRect(X[k], Y[k] - TOP, cw, cw); }
+  }
+  const copyCols = (a, b) => { const p0 = pos[a], len = pos[b] + cw - p0; if (vert) x.drawImage(pc, p0 * dpr, 0, len * dpr, gh * dpr, p0, 0, len, gh); else x.drawImage(pc, 0, p0 * dpr, gw * dpr, len * dpr, 0, p0, gw, len); };
+  /* 帧统计：window.__fxStats = {n, p50, p95, max}（rAF 帧间隔 ms，累计）；另有 wp50/wp95（最近 120 帧）、work（回调内绘制耗时 p95）、t、idle、parts */
+  const parts = [], burn = new Int32Array(N), hF = new Uint32Array(512), hW = new Uint32Array(512), win = new Float32Array(120);
+  let nF = 0, maxF = 0, maxW = 0, wi = 0, wn = 0, fc = 0;
+  const st = { n: 0, p50: 0, p95: 0, max: 0, wp50: 0, wp95: 0, work: 0, t: 0, idle: false, parts: 0 };
+  window.__fxStats = st;
+  const pct = (h, q) => { let c = 0; for (let i = 0; i < 512; i++) { c += h[i]; if (c >= nF * q) return i / 4; } return 128; };
+  const pub = (t, idle) => {
+    st.n = nF; st.max = +maxF.toFixed(2); st.t = Math.round(t); st.idle = idle; st.parts = parts.length;
+    if (nF && fc++ % 5 === 0) {
+      st.p50 = pct(hF, .5); st.p95 = pct(hF, .95); st.work = pct(hW, .95);
+      if (wn) { const a = Array.from(win.subarray(0, wn)).sort((m, n) => m - n); st.wp50 = +a[wn * .5 | 0].toFixed(2); st.wp95 = +a[Math.min(wn - 1, wn * .95 | 0)].toFixed(2); }
+    }
+  };
+  const emit = (px, py, sp, L) => {
+    const p = L ? { sp: 1, x: px, y: py, vx: (Math.random() - .5) * 4, vy: -(12 + Math.random() * 8) / L, g: 0, life: 0, max: L, s: 2 + Math.random() }   // 稳态火星：L 秒内上飘 12–20px
+      : sp ? { sp: 1, x: px, y: py, vx: (Math.random() - .5) * 12, vy: -70 - Math.random() * 40, g: 40, life: 0, max: 1.2 + Math.random() * .8, s: 2 + Math.random() }
+      : { x: px, y: py, vy: -30 - Math.random() * 30, life: 0, max: .6 + Math.random() * .5, s: 6 + Math.random() * 8, amp: 3 + Math.random() * 2, f: 3 + Math.random() * 2, ph: Math.random() * 6.2832 };
+    if (parts.length < 400) { parts.push(p); return; }
+    let w = 0, wk = -1;   // 满了：顶替寿命进度最深（最淡）的那一粒
+    for (let i = 0; i < parts.length; i++) { const k = parts[i].life / parts[i].max; if (k > wk) { wk = k; w = i; } }
+    parts[w] = p;
+  };
+  let last = performance.now(), lastRaf = 0, acc = 0, skip = false, lo = 0, nextSpark = 0, bL = 0, bR = 0;
+  function tick(now) {
+    const t = now - o.T0, sweeping = t < tSweep, idle = !sweeping && t >= maxTE;
+    if (!(idle && skip)) {   // 空闲时隔帧绘制（≈30fps）
+      const dt = Math.min(.05, Math.max(0, (now - last) / 1000));
+      x.globalCompositeOperation = 'source-over';
+      x.clearRect(0, 0, gw, gh + TOP); l32.fill(0); anyLow = false;
+      /* A 扫烧 · 纸盖：火没到的格子盖着纸；点燃后纸盖随火焰 1→0 撤掉 */
+      let nb = 0, b0 = 1e9, b1 = -1e9;
+      if (sweeping) {
+        let run = -1;   // 连续整列未点燃的范围 [run, c)：一次 drawImage
+        for (let c = 0; c <= lastC; c++) {
+          if (pc && t < cMin[c]) { if (run < 0) run = c; continue; }
+          if (run >= 0) { copyCols(run, c - 1); run = -1; }
+          for (let i = cStart[c], e = cStart[c + 1]; i < e; i++) {
+            const p = t - D[i];
+            if (p < 0) { x.globalAlpha = 1; x.fillStyle = PAPER[PB[i]]; x.fillRect(X[i], Y[i], cw, cw); }
+            else if (p < 450) {
+              burn[nb++] = i; hot(i, 0.9 * (1 - p / 450), 1);
+              if (p >= 382) { x.globalAlpha = 1 - p / 450; x.fillStyle = PAPER[PB[i]]; x.fillRect(X[i], Y[i], cw, cw); }
+              const b = vert ? X[i] : Y[i]; if (b < b0) b0 = b; if (b > b1) b1 = b;
+            }
+          }
+        }
+        if (run >= 0) copyCols(run, lastC);
+      }
+      x.globalAlpha = 1;
+      if (hasCur && t >= D[iCur] + 450) { x.fillStyle = CUR_LUT[((t - D[iCur] - 450) * 32 / 3000 | 0) % 32]; x.fillRect(X[iCur], Y[iCur], cw, cw); }
+      /* B 冷却 + C 暗火 + 前沿暖光：加色混合 */
+      /* B 冷却 + C 暗火：写进低分辨率缓冲，一次放大叠成柔光 */
+      if (t < maxTE) {
+        const fl = i => 1 + .15 * Math.sin(t / 700 + PH[i]);
+        if (sweeping) { for (let i = 0; i < N; i++) { const u = t - D[i] - 450; if (u >= -68) { const e = E0[i] * Math.exp(-Math.max(0, u) / TAU[i]) * fl(i); if (e >= .01) hot(i, e, e / E0[i]); } } }
+        else { while (lo < N && TE[ORD[lo]] <= t) lo++; for (let k = lo; k < N; k++) { const i = ORD[k], e = E0[i] * Math.exp(-(t - D[i] - 450) / TAU[i]) * fl(i); if (e >= .01) hot(i, e, e / E0[i]); } }
+      }
+      if (hasCur && t >= tCur) {   // 暗火边：当前列走过的格子，上一列沾一点；4s 呼吸，1s 淡入
+        const g = (0.17 + 0.05 * Math.sin(t * 6.2832 / 4000)) * Math.min(1, (t - tCur) / 1000);
+        for (let w = 0; w < s.weekInAgeYear; w++) { hot(cStart[age] + w, g, 0.35); if (age > 0) hot(cStart[age - 1] + w, g * 0.35, 0.3); }
+      }
+      if (anyLow) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = 1; lx.putImageData(limg, 0, 0); x.imageSmoothingEnabled = true; x.drawImage(low, dx0, dy0, LW * sx, LH * sy); }
+      if (nb) {   // 正在燃烧的那几列上方一层暖光，左右各向外 2.5 列淡出
+        const k = 1 - Math.exp(-dt * 25), L = b0 - 2.5 * colPitch, R = b1 + cw + 2.5 * colPitch;
+        if (bR > bL) { bL += (L - bL) * k; bR += (R - bR) * k; } else { bL = L; bR = R; }
+        const g = vert ? x.createLinearGradient(bL, 0, bR, 0) : x.createLinearGradient(0, bL, 0, bR);
+        g.addColorStop(0, 'rgba(255,130,40,0)'); g.addColorStop(.5, 'rgba(255,130,40,.18)'); g.addColorStop(1, 'rgba(255,130,40,0)');
+        x.globalAlpha = 1; x.fillStyle = g;
+        if (vert) x.fillRect(bL, 0, bR - bL, gh + TOP); else x.fillRect(0, bL, gw, bR - bL);
+      }
+      /* A 扫烧 · 火焰 */
+      x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+      for (let k = 0; k < nb; k++) { const i = burn[k]; x.fillStyle = FLAME_LUT[Math.min(64, (t - D[i]) * 64 / 450 | 0)]; x.fillRect(X[i], Y[i], cw, cw); }
+      /* 粒子：扫烧时每秒约 480 粒（60fps 下即每帧 6–10 个），25% 是火星；稳态每 2–4s 一粒火星 */
+      if (nb) { acc += 480 * dt; let n = acc | 0; acc -= n; while (n--) { const i = burn[Math.random() * nb | 0]; emit(X[i] + Math.random() * cw, Y[i] + Math.random() * cw, Math.random() < .25); } }
+      if (hasCur && t >= tCur && t >= nextSpark) { nextSpark = t + 2000 + Math.random() * 2000; emit(X[iCur] + Math.random() * cw, Y[iCur], 0, 1.2 + Math.random() * .8); }
+      x.globalCompositeOperation = 'lighter';
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i]; p.life += dt; const k = p.life / p.max;
+        if (k >= 1) { parts[i] = parts[parts.length - 1]; parts.pop(); continue; }
+        const a = 1 - k;
+        if (p.sp) {
+          p.vy += p.g * dt; p.y += p.vy * dt; p.x += p.vx * dt;
+          const sz = p.s * (1 - .5 * k) * 2.4; x.globalAlpha = .95 * a * Math.min(1, p.life * 10); x.drawImage(SPR_SPARK, p.x - sz / 2, p.y - sz / 2, sz, sz);
+        } else {
+          p.y += p.vy * dt;
+          const sz = p.s * (1 - .55 * k), px = p.x + p.amp * Math.sin(6.2832 * p.f * p.life + p.ph);
+          x.globalAlpha = .7 * a; x.drawImage(SPR_FLAME, px - sz / 2, p.y - sz * .8, sz, sz * 1.6);
+        }
+      }
+      last = now;
+      const wk = performance.now() - now; hW[wk < 128 ? Math.round(wk * 4) : 511]++; if (wk > maxW) maxW = wk;
+    }
+    skip = idle && !skip;
+    pub(t, idle);
+  }
+  const step = now => { if (!o.alive()) return; if (lastRaf) { const iv = now - lastRaf; if (iv > 0) { hF[iv < 128 ? Math.round(iv * 4) : 511]++; win[wi] = iv; wi = (wi + 1) % 120; if (wn < 120) wn++; if (iv > maxF) maxF = iv; nF++; } } lastRaf = now; tick(now); requestAnimationFrame(step); };
+  tick(performance.now());   // 同步画出第一帧（整张纸盖），不会先闪一下灰烬
+  requestAnimationFrame(step);
+  return { cv, gw, gh, cw };
+}
+/* ── 特效的启停：flameGen 是代数，重建网格 / 改尺寸时 +1，旧循环自己退出 ── */
+let flameGen = 0, fx = null, fxOn = false, fxRan = false, fxT0 = 0;
+function stopFX() { flameGen++; if (fx) { fx.cv.remove(); fx = null; } }
+function startFX(resume) {
+  if (STATIC) return;
+  stopFX(); const gen = flameGen, grid = $('#grid');
+  const T0 = resume && fxRan ? fxT0 : performance.now(); fxT0 = T0;
+  fx = buildFX(grid, stats, { vertical: true, TOP: 28, paper: PAPER, paperIdx, gen, T0, alive: () => gen === flameGen,
+    pos: () => [...grid.querySelectorAll('.col')].map(el => el.offsetLeft), pitch: () => grid.querySelector('.c').offsetWidth + 2 });
+  if (fx) fxRan = true;
+}
+let ignited = false;
+function startIgnite() {
+  const grid = $('#grid'), strip = $('#yearstrip');
+  grid.classList.remove('ignite'); strip.classList.remove('ignite');
+  ignited = false;
+  if (STATIC) return;
+  const go = () => {
+    if (ignited) return; ignited = true; fxOn = true;
+    grid.classList.add('ignite'); strip.classList.add('ignite');
+    window.__tIgnite = performance.now();
+    startFX(false);
+  };
+  if (document.visibilityState === 'visible') go();
+  else { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') go(); }, { once: true }); setTimeout(go, 3000); }
+}
+function renderAll() {
+  stats = compute(S.birthday, NOW, S.targetAge);
+  renderText(); buildGrid(); buildYear(); buildYearStrip(); setTab(TAB);
+  layout(); document.documentElement.dataset.ready = '1'; startIgnite();
+}
+const grid = $('#grid');
+grid.addEventListener('mouseover', showTip);
+grid.addEventListener('mouseleave', hideTip);
+new ResizeObserver(() => layout()).observe($('#allPanel'));
+
+renderAll();
+if (firstLaunch && !STATIC && !params.get('b')) openDialog(true);
+if (STATIC) document.documentElement.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>
